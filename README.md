@@ -1,6 +1,12 @@
 # @ideative/firestore-collections
 
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://ideativedigital.github.io/firestore-collections)
+
 Typed Firestore collection utilities for web and admin SDKs, plus an optional Zustand store layer.
+
+## Documentation
+
+- [firestore-collections docs](https://ideativedigital.github.io/firestore-collections)
 
 ## Features
 
