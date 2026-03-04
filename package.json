@@ -1,0 +1,58 @@
+{
+  "name": "@ideative/firestore-collections",
+  "version": "0.1.0",
+  "description": "Standalone Firestore collection toolkit with Zustand integration.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./admin": {
+      "types": "./dist/admin.d.ts",
+      "import": "./dist/admin.js"
+    },
+    "./zustand": {
+      "types": "./dist/zustand.d.ts",
+      "import": "./dist/zustand.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts src/client.ts src/admin.ts src/zustand.ts --format esm --dts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "pnpm run typecheck && pnpm run test && pnpm run build",
+    "docs:dev": "pnpm --dir docs dev",
+    "docs:build": "pnpm --dir docs build",
+    "docs:preview": "pnpm --dir docs preview"
+  },
+  "peerDependencies": {
+    "firebase": "^12.0.0",
+    "firebase-admin": "^13.0.0",
+    "react": ">=18",
+    "use-sync-external-store": "^1.6.0",
+    "zod": "^3.22.0",
+    "zustand": "^5.0.11"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@vitest/coverage-v8": "^4.0.18",
+    "tsup": "^8.0.2",
+    "typescript": "^5.5.4",
+    "use-sync-external-store": "^1.6.0",
+    "vitest": "^4.0.0"
+  }
+}

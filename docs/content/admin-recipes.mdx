@@ -1,0 +1,25 @@
+---
+title: Admin recipes
+description: Use firebase-admin collection helpers on server runtimes.
+category: Admin
+---
+
+## Collection setup
+
+```ts
+import { getFirestore } from 'firebase-admin/firestore'
+import { mkFirestoreAdminCollections } from '@ideative/firestore-collections/admin'
+
+const adminDb = getFirestore(adminApp)
+const AdminCollections = mkFirestoreAdminCollections(adminDb, CollectionsDef)
+```
+
+## Common operations
+
+```ts
+await AdminCollections.users.docs()
+await AdminCollections.users.getOne('user-id')
+await AdminCollections.users.getOrCreate('user-id', { email: 'a@b.com' })
+await AdminCollections.users.update('user-id', { email: 'new@b.com' })
+await AdminCollections.users.delete('user-id')
+```

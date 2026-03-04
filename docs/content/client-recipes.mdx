@@ -1,0 +1,33 @@
+---
+title: Client recipes
+description: Query, CRUD, search, and subscriptions in browser apps.
+category: Client
+---
+
+## Collection setup
+
+```ts
+import { getFirestore } from 'firebase/firestore'
+import { mkFirestoreFrontCollections } from '@ideative/firestore-collections/client'
+
+const db = getFirestore(app)
+const Collections = mkFirestoreFrontCollections(db, CollectionsDef)
+```
+
+## Common operations
+
+```ts
+await Collections.users.docs()
+await Collections.users.get('user-id')
+await Collections.users.update('user-id', { email: 'new@email.com' })
+await Collections.users.upsert('user-id', { email: 'new@email.com' })
+await Collections.users.delete('user-id')
+```
+
+## Live subscription
+
+```ts
+const stop = Collections.users.onSnapshot(snap => {
+  console.log(snap.data())
+})
+```

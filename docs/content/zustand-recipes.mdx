@@ -1,0 +1,94 @@
+---
+title: Zustand recipes
+description: Build and use reactive CRUD stores with createFeuerStore in React.
+category: Zustand
+---
+
+## Create the store tuple
+
+```ts
+import { createFeuerStore } from '@ideative/firestore-collections/zustand'
+
+export const [useUsersStore, UsersStoreProvider, UsersStoreInit, usersStoreReady] =
+  createFeuerStore(Collections.users)
+```
+
+`createFeuerStore` returns:
+
+- `useUsersStore` hook
+- `UsersStoreProvider` wrapper component (mounts snapshot init)
+- `UsersStoreInit` initializer component
+- `usersStoreReady` promise (resolved after first data load)
+
+## Use in React components
+
+```tsx
+import { useMemo } from 'react'
+import { useUsersStore } from './users-store'
+
+export function UsersList() {
+  const items = useUsersStore(s => s.items)
+  const isFetching = useUsersStore(s => s.isFetching)
+  const remove = useUsersStore(s => s.remove)
+
+  const count = useMemo(() => items.length, [items])
+
+  if (isFetching && count === 0) return <p>Loading users...</p>
+
+  return (
+    <ul>
+      {items.map(user => (
+        <li key={user.id}>
+          {user.email}
+          <button onClick={() => remove(user.id)}>Delete</button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+```
+
+## Mount provider once near page root
+
+```tsx
+import { UsersStoreProvider } from './users-store'
+import { UsersList } from './UsersList'
+
+export function UsersPage() {
+  return (
+    <UsersStoreProvider>
+      <UsersList />
+    </UsersStoreProvider>
+  )
+}
+```
+
+## Trigger actions from UI
+
+```tsx
+import { useState } from 'react'
+import { useUsersStore } from './users-store'
+
+export function UsersToolbar() {
+  const [search, setSearch] = useState('')
+  const setStoreSearch = useUsersStore(s => s.setSearch)
+  const create = useUsersStore(s => s.create)
+  const update = useUsersStore(s => s.update)
+
+  return (
+    <>
+      <input value={search} onChange={e => setSearch(e.target.value)} />
+      <button onClick={() => setStoreSearch(search)}>Search</button>
+      <button onClick={() => create({ email: 'new@x.com', createdAt: new Date() })}>Create</button>
+      <button onClick={() => update('user-id', { email: 'updated@x.com' })}>Quick update</button>
+    </>
+  )
+}
+```
+
+## Notes
+
+- `init` uses a single snapshot path (no duplicate initial fetch + snapshot reads).
+- You can still call `fetch()` manually when needed (for one-shot refresh behavior).
+- `createFueurStore` remains available as a backward-compatible alias.
+- Use the `additional` option to extend the store with domain-specific actions.

@@ -1,0 +1,183 @@
+---
+title: Getting started
+description: Define collections and initialize client/admin helpers.
+category: Basics
+---
+
+## Install
+
+```bash
+pnpm add @ideative/firestore-collections firebase zod
+```
+
+Install optional peers for your usage:
+
+- Frontend + store: `react`, `zustand`, `use-sync-external-store`
+- Admin: `firebase-admin`
+
+## Design philosophy
+
+Declare the Firestore model once (paths + schemas), then derive typed clients for both environments from the same registry:
+
+- frontend via `mkFirestoreFrontCollections`
+- backend via `mkFirestoreAdminCollections`
+
+This keeps frontend and backend logic aligned without duplicating collection definitions.
+
+This setup is especially effective in a monorepo where an Expo/React Native app and a backend or Next.js app share the same `CollectionsDef`.
+
+## Proposed project structure
+
+```txt
+src/
+  domain/
+    collections-def.ts
+  frontend/
+    firebase-app.ts
+    firestore.ts
+    users-store.ts
+    users-page.tsx
+  backend/
+    firebase-admin-app.ts
+    firestore-admin.ts
+    users-service.ts
+```
+
+## Examples by file
+
+### `src/domain/collections-def.ts`
+
+Declare paths and schema once, shared by frontend and backend.
+
+```ts
+import { colDef } from "@ideative/firestore-collections";
+import { z } from "zod";
+
+export const UserSchema = z.object({
+  email: z.string().email(),
+  createdAt: z.date(),
+  role: z.enum(["admin", "user"]),
+});
+
+export type UserInput = z.infer<typeof UserSchema>;
+
+export const CollectionsDef = {
+  users: colDef("users", UserSchema),
+  drivers: (companyId: string) =>
+    colDef(`companies/${companyId}/drivers`, UserSchema),
+};
+```
+
+### `src/frontend/firestore.ts`
+
+Build typed frontend collections from the shared registry.
+
+```ts
+import { getFirestore } from "firebase/firestore";
+import { mkFirestoreFrontCollections } from "@ideative/firestore-collections/client";
+import { app } from "./firebase-app";
+import { CollectionsDef } from "../domain/collections-def";
+
+const db = getFirestore(app);
+
+export const FrontCollections = mkFirestoreFrontCollections(db, CollectionsDef);
+```
+
+### `src/backend/firestore-admin.ts`
+
+Build typed admin collections from the same shared registry.
+
+```ts
+import { getFirestore } from "firebase-admin/firestore";
+import { mkFirestoreAdminCollections } from "@ideative/firestore-collections/admin";
+import { adminApp } from "./firebase-admin-app";
+import { CollectionsDef } from "../domain/collections-def";
+
+const adminDb = getFirestore(adminApp);
+
+export const AdminCollections = mkFirestoreAdminCollections(adminDb, CollectionsDef);
+```
+
+### `src/frontend/users-store.ts`
+
+Bind a Zustand store to one frontend collection.
+
+```ts
+import { createFeuerStore } from "@ideative/firestore-collections/zustand";
+import { FrontCollections } from "./firestore";
+
+export const [useUsersStore, UsersStoreProvider, UsersStoreInit, usersStoreReady] =
+  createFeuerStore(FrontCollections.users);
+```
+
+### `src/frontend/users-page.tsx`
+
+Use selectors and actions in UI components.
+
+```tsx
+import { useState } from "react";
+import { UsersStoreProvider, useUsersStore } from "./users-store";
+
+function UsersView() {
+  const [draftEmail, setDraftEmail] = useState("");
+  const items = useUsersStore(s => s.items);
+  const isFetching = useUsersStore(s => s.isFetching);
+  const setSearch = useUsersStore(s => s.setSearch);
+  const create = useUsersStore(s => s.create);
+  const remove = useUsersStore(s => s.remove);
+
+  if (isFetching && items.length === 0) return <p>Loading users...</p>;
+
+  return (
+    <>
+      <input placeholder="Search users" onChange={e => setSearch(e.target.value)} />
+      <input
+        placeholder="new@email.com"
+        value={draftEmail}
+        onChange={e => setDraftEmail(e.target.value)}
+      />
+      <button
+        onClick={() => create({ email: draftEmail, createdAt: new Date(), role: "user" })}
+      >
+        Create user
+      </button>
+      <ul>
+        {items.map(user => (
+          <li key={user.id}>
+            {user.email} ({user.role})
+            <button onClick={() => remove(user.id)}>Delete</button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function UsersPage() {
+  return (
+    <UsersStoreProvider>
+      <UsersView />
+    </UsersStoreProvider>
+  );
+}
+```
+
+### `src/backend/users-service.ts`
+
+Use the admin collection where backend writes happen.
+
+```ts
+import { AdminCollections } from "./firestore-admin";
+
+export async function createUser(email: string) {
+  return AdminCollections.users.create({
+    email,
+    createdAt: new Date(),
+    role: "user",
+  });
+}
+
+export async function listCompanyDrivers(companyId: string) {
+  return (await AdminCollections.drivers(companyId).docs()).data();
+}
+```
